@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>谢林模型扩展版：房价、收入与区位</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app-shell">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Schelling Plus Housing Market</p>
+        <h1>谢林模型扩展版</h1>
+        <p class="intro">
+          经典谢林模型只看邻里相似偏好。这个版本加入了房价、收入和区位吸引力，用来演示学界常见补充：
+          现实中的居住迁移并不只是“想不想和谁做邻居”，还受预算约束、住房市场和可选择房源影响。
+        </p>
+      </div>
+      <div class="stats-card">
+        <div>
+          <span class="stats-label">满意比例</span>
+          <strong id="satisfactionRate">0%</strong>
+        </div>
+        <div>
+          <span class="stats-label">隔离指数</span>
+          <strong id="segregationRate">0%</strong>
+        </div>
+        <div>
+          <span class="stats-label">平均房价</span>
+          <strong id="avgPrice">0</strong>
+        </div>
+        <div>
+          <span class="stats-label">可负担空位</span>
+          <strong id="affordableVacancies">0</strong>
+        </div>
+        <div>
+          <span class="stats-label">空位数量</span>
+          <strong id="emptyCount">0</strong>
+        </div>
+        <div>
+          <span class="stats-label">迭代次数</span>
+          <strong id="stepCount">0</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="layout">
+      <aside class="panel">
+        <h2>参数控制</h2>
+
+        <label class="control">
+          <span>模拟模式</span>
+          <select id="mode">
+            <option value="classic">经典阈值模型</option>
+            <option value="market" selected>市场约束模型</option>
+          </select>
+        </label>
+
+        <label class="control">
+          <span>网格大小</span>
+          <input id="gridSize" type="range" min="14" max="56" step="2" value="28">
+          <output id="gridSizeValue">28 x 28</output>
+        </label>
+
+        <label class="control">
+          <span>空位比例</span>
+          <input id="emptyRatio" type="range" min="0.05" max="0.35" step="0.01" value="0.16">
+          <output id="emptyRatioValue">16%</output>
+        </label>
+
+        <label class="control">
+          <span>相似邻居阈值</span>
+          <input id="threshold" type="range" min="0.1" max="0.9" step="0.05" value="0.35">
+          <output id="thresholdValue">35%</output>
+        </label>
+
+        <label class="control">
+          <span>每轮最大搬迁数</span>
+          <input id="moveQuota" type="range" min="1" max="150" step="1" value="32">
+          <output id="moveQuotaValue">32</output>
+        </label>
+
+        <label class="control">
+          <span>房价梯度强度</span>
+          <input id="priceStrength" type="range" min="0" max="1" step="0.05" value="0.6">
+          <output id="priceStrengthValue">0.60</output>
+        </label>
+
+        <label class="control">
+          <span>群体收入差</span>
+          <input id="incomeGap" type="range" min="0" max="0.8" step="0.05" value="0.3">
+          <output id="incomeGapValue">0.30</output>
+        </label>
+
+        <label class="control">
+          <span>预算宽松度</span>
+          <input id="budgetRatio" type="range" min="0.8" max="1.8" step="0.05" value="1.15">
+          <output id="budgetRatioValue">1.15</output>
+        </label>
+
+        <label class="control">
+          <span>区位吸引力权重</span>
+          <input id="amenityWeight" type="range" min="0" max="1" step="0.05" value="0.35">
+          <output id="amenityWeightValue">0.35</output>
+        </label>
+
+        <div class="button-row">
+          <button id="resetButton" class="primary">重新初始化</button>
+          <button id="stepButton">单步演化</button>
+          <button id="toggleButton">开始自动演化</button>
+        </div>
+
+        <div class="legend">
+          <div class="legend-item">
+            <span class="swatch group-a"></span>
+            <span>A 群体</span>
+          </div>
+          <div class="legend-item">
+            <span class="swatch group-b"></span>
+            <span>B 群体</span>
+          </div>
+          <div class="legend-item">
+            <span class="swatch empty"></span>
+            <span>空位</span>
+          </div>
+          <div class="legend-item">
+            <span class="swatch expensive"></span>
+            <span>边框越深表示房价越高</span>
+          </div>
+        </div>
+
+        <div class="mode-note">
+          <p id="modeDescription" class="note"></p>
+        </div>
+      </aside>
+
+      <section class="board-panel">
+        <div class="board-toolbar">
+          <div>
+            <h2>网格状态</h2>
+            <p id="statusText">等待初始化</p>
+          </div>
+          <div class="hover-card" id="hoverInfo">
+            <strong>悬停格子查看详情</strong>
+            <span>显示房价、收入和邻里同类比例</span>
+          </div>
+        </div>
+        <div id="board" class="board" aria-label="谢林模型扩展网格"></div>
+      </section>
+    </section>
+
+    <section class="research-grid">
+      <article class="insight-card">
+        <h2>学界补充</h2>
+        <ul>
+          <li>很多扩展模型会同时引入住房质量、收入分层和邻里经济地位，而不是只看族群偏好。</li>
+          <li>建成环境和住房密度分布本身，也会改变最终的隔离图样。</li>
+          <li>现实中的迁移不是“看遍所有空房后自由移动”，而是受可负担性、搜索范围和选择集限制。</li>
+        </ul>
+      </article>
+      <article class="insight-card">
+        <h2>主要批评</h2>
+        <ul>
+          <li>经典模型把偏好函数写得过于刚性，忽略了个体异质性。</li>
+          <li>它通常弱化了歧视、制度规则、信贷与交易摩擦这些现实机制。</li>
+          <li>因此，这个网页不是“解释全部现实”的模型，而是把若干重要机制拼接进一个可视化教学版本。</li>
+        </ul>
+      </article>
+      <article class="insight-card wide">
+        <h2>本页的简化设定</h2>
+        <p>
+          市场约束模型里，每个住户都有群体标签和收入。空位有房价与区位吸引力。住户只有在可负担的空位中寻找更高效用的位置，
+          效用由“相似邻居比例 + 区位吸引力 - 房价压力”共同决定。这里的房价是示意性变量，不是严格的房地产均衡模型。
+        </p>
+      </article>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
