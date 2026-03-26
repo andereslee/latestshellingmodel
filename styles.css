@@ -79,7 +79,8 @@ h2 {
 .stats-card,
 .panel,
 .board-panel,
-.insight-card {
+.insight-card,
+.chart-panel {
   background: var(--panel);
   border: 1px solid var(--panel-border);
   backdrop-filter: blur(14px);
@@ -115,7 +116,8 @@ h2 {
 
 .panel,
 .board-panel,
-.insight-card {
+.insight-card,
+.chart-panel {
   border-radius: 28px;
 }
 
@@ -223,6 +225,12 @@ button.primary {
   background: linear-gradient(135deg, #d7cab3 0%, var(--expensive) 100%);
 }
 
+.barrier {
+  background:
+    linear-gradient(45deg, transparent 0 40%, rgba(113, 34, 27, 0.9) 40% 58%, transparent 58% 100%),
+    linear-gradient(135deg, #f1dfc6 0%, #8f3a28 100%);
+}
+
 .mode-note {
   border-top: 1px solid rgba(22, 33, 41, 0.08);
   padding-top: 16px;
@@ -281,6 +289,18 @@ button.primary {
   overflow: hidden;
 }
 
+.cell.blocked::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 0;
+  height: 0;
+  border-top: 10px solid rgba(120, 38, 25, 0.95);
+  border-left: 10px solid transparent;
+  z-index: 2;
+}
+
 .cell::after {
   content: "";
   position: absolute;
@@ -310,6 +330,83 @@ button.primary {
 
 .cell:hover {
   transform: none;
+}
+
+.chart-panel {
+  padding: 20px;
+  margin-bottom: 24px;
+}
+
+.chart-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  align-items: start;
+  margin-bottom: 12px;
+}
+
+.chart-legend {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.chart-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.line-swatch {
+  width: 18px;
+  height: 3px;
+  border-radius: 999px;
+  display: inline-block;
+}
+
+.satisfaction-line {
+  background: #cf5a39;
+}
+
+.segregation-line {
+  background: #3d7595;
+}
+
+.blocked-line {
+  background: #7f4739;
+}
+
+.history-chart {
+  width: 100%;
+  height: auto;
+  border-radius: 18px;
+  background:
+    linear-gradient(to top, rgba(22, 33, 41, 0.04) 1px, transparent 1px) 0 0 / 100% 25%,
+    linear-gradient(to right, rgba(22, 33, 41, 0.04) 1px, transparent 1px) 0 0 / 12.5% 100%,
+    rgba(255, 255, 255, 0.45);
+  border: 1px solid rgba(22, 33, 41, 0.08);
+}
+
+.chart-line {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.satisfaction-line-path {
+  stroke: #cf5a39;
+}
+
+.segregation-line-path {
+  stroke: #3d7595;
+}
+
+.blocked-line-path {
+  stroke: #7f4739;
+  stroke-dasharray: 8 8;
 }
 
 .research-grid {
@@ -367,6 +464,10 @@ button.primary {
   }
 
   .board-toolbar {
+    flex-direction: column;
+  }
+
+  .chart-header {
     flex-direction: column;
   }
 }

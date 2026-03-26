@@ -8,6 +8,7 @@ const priceStrengthInput = document.getElementById("priceStrength");
 const incomeGapInput = document.getElementById("incomeGap");
 const budgetRatioInput = document.getElementById("budgetRatio");
 const amenityWeightInput = document.getElementById("amenityWeight");
+const barrierStrengthInput = document.getElementById("barrierStrength");
 
 const gridSizeValue = document.getElementById("gridSizeValue");
 const emptyRatioValue = document.getElementById("emptyRatioValue");
@@ -17,6 +18,7 @@ const priceStrengthValue = document.getElementById("priceStrengthValue");
 const incomeGapValue = document.getElementById("incomeGapValue");
 const budgetRatioValue = document.getElementById("budgetRatioValue");
 const amenityWeightValue = document.getElementById("amenityWeightValue");
+const barrierStrengthValue = document.getElementById("barrierStrengthValue");
 
 const satisfactionRate = document.getElementById("satisfactionRate");
 const segregationRate = document.getElementById("segregationRate");
@@ -27,6 +29,9 @@ const stepCount = document.getElementById("stepCount");
 const statusText = document.getElementById("statusText");
 const hoverInfo = document.getElementById("hoverInfo");
 const modeDescription = document.getElementById("modeDescription");
+const satisfactionPath = document.getElementById("satisfactionPath");
+const segregationPath = document.getElementById("segregationPath");
+const blockedPath = document.getElementById("blockedPath");
 const resetButton = document.getElementById("resetButton");
 const stepButton = document.getElementById("stepButton");
 const toggleButton = document.getElementById("toggleButton");
@@ -44,6 +49,7 @@ let priceStrength = Number(priceStrengthInput.value);
 let incomeGap = Number(incomeGapInput.value);
 let budgetRatio = Number(budgetRatioInput.value);
 let amenityWeight = Number(amenityWeightInput.value);
+let barrierStrength = Number(barrierStrengthInput.value);
 let mode = modeInput.value;
 let steps = 0;
 let timer = null;
@@ -51,6 +57,8 @@ let timer = null;
 let agents = [];
 let prices = [];
 let amenities = [];
+let barriers = [];
+let history = [];
 
 function shuffle(list) {
   for (let i = list.length - 1; i > 0; i -= 1) {
@@ -80,20 +88,23 @@ function updateLabels() {
   incomeGapValue.value = incomeGap.toFixed(2);
   budgetRatioValue.value = budgetRatio.toFixed(2);
   amenityWeightValue.value = amenityWeight.toFixed(2);
+  barrierStrengthValue.value = barrierStrength.toFixed(2);
 
   modeDescription.textContent = mode === "classic"
     ? "经典模式只按相似邻居阈值决定是否搬迁，不考虑房价和预算。"
-    : "市场约束模式下，住户只会在可负担空位里寻找更高效用的位置，效用同时受相似性、区位和房价压力影响。";
+    : "市场约束模式下，住户只会在可负担空位里寻找更高效用的位置；制度壁垒会提高部分高机会区域对弱势群体的进入成本。";
 }
 
 function createLandscape() {
   prices = [];
   amenities = [];
+  barriers = [];
   const center = (size - 1) / 2;
 
   for (let row = 0; row < size; row += 1) {
     const priceRow = [];
     const amenityRow = [];
+    const barrierRow = [];
 
     for (let col = 0; col < size; col += 1) {
       const dx = (col - center) / center;
@@ -104,13 +115,16 @@ function createLandscape() {
       const localNoise = Math.random() * 0.18;
       const amenity = clamp(0.25 + corePremium * 0.45 + corridorPremium * 0.2 + localNoise, 0, 1);
       const price = clamp(70 + amenity * 90 + priceStrength * 110 + corePremium * priceStrength * 90, 40, 260);
+      const barrier = amenity > 0.68 && corePremium > 0.2 ? 1 : 0;
 
       amenityRow.push(amenity);
       priceRow.push(price);
+      barrierRow.push(barrier);
     }
 
     prices.push(priceRow);
     amenities.push(amenityRow);
+    barriers.push(barrierRow);
   }
 }
 
@@ -196,9 +210,23 @@ function getCurrentUtility(row, col) {
   }
 
   const price = prices[row][col];
-  const affordability = clamp((agent.income * budgetRatio - price) / 80, -1, 1);
+  const effectivePrice = getEffectivePrice(agent, row, col);
+  const affordability = clamp((agent.income * budgetRatio - effectivePrice) / 80, -1, 1);
   const amenity = amenities[row][col];
   return similarity * 0.5 + amenity * amenityWeight + affordability * 0.3;
+}
+
+function getEffectivePrice(agent, row, col) {
+  const basePrice = prices[row][col];
+  if (mode === "classic" || !agent) {
+    return basePrice;
+  }
+
+  if (agent.group === GROUP_B && barriers[row][col]) {
+    return basePrice + barrierStrength * 65;
+  }
+
+  return basePrice;
 }
 
 function isSatisfied(row, col) {
@@ -262,8 +290,10 @@ function getAffordableVacancyCount() {
 
   let count = 0;
   for (const emptyCell of empties) {
-    const price = prices[emptyCell.row][emptyCell.col];
-    const canAfford = occupiedAgents.some((agent) => price <= agent.income * budgetRatio);
+    const canAfford = occupiedAgents.some((agent) => {
+      const effectivePrice = getEffectivePrice(agent, emptyCell.row, emptyCell.col);
+      return effectivePrice <= agent.income * budgetRatio;
+    });
     if (canAfford) {
       count += 1;
     }
@@ -275,21 +305,25 @@ function getAffordableVacancyCount() {
 function getBestMarketMove(source, empties) {
   const agent = agents[source.row][source.col];
   if (!agent) {
-    return null;
+    return { target: null, blocked: 0 };
   }
 
   const currentUtility = getCurrentUtility(source.row, source.col);
   let bestTarget = null;
   let bestScore = currentUtility;
+  let blocked = 0;
 
   for (const emptyCell of empties) {
-    const price = prices[emptyCell.row][emptyCell.col];
-    if (price > agent.income * budgetRatio) {
+    const effectivePrice = getEffectivePrice(agent, emptyCell.row, emptyCell.col);
+    if (effectivePrice > agent.income * budgetRatio) {
+      if (barriers[emptyCell.row][emptyCell.col] && agent.group === GROUP_B) {
+        blocked += 1;
+      }
       continue;
     }
 
     const similarity = getSimilarityRatio(emptyCell.row, emptyCell.col, agent.group);
-    const affordability = clamp((agent.income * budgetRatio - price) / 80, -1, 1);
+    const affordability = clamp((agent.income * budgetRatio - effectivePrice) / 80, -1, 1);
     const amenity = amenities[emptyCell.row][emptyCell.col];
     const utility = similarity * 0.5 + amenity * amenityWeight + affordability * 0.3;
 
@@ -299,70 +333,10 @@ function getBestMarketMove(source, empties) {
     }
   }
 
-  return bestTarget;
+  return { target: bestTarget, blocked };
 }
 
-function stepSimulation() {
-  const unsatisfied = shuffle(getUnsatisfiedAgents());
-  const empties = shuffle(getEmptyCells());
-  let moves = 0;
-
-  if (mode === "classic") {
-    const moveLimit = Math.min(moveQuota, unsatisfied.length, empties.length);
-    for (let i = 0; i < moveLimit; i += 1) {
-      const source = unsatisfied[i];
-      const target = empties[i];
-      agents[target.row][target.col] = agents[source.row][source.col];
-      agents[source.row][source.col] = null;
-      moves += 1;
-    }
-  } else {
-    for (const source of unsatisfied) {
-      if (moves >= moveQuota) {
-        break;
-      }
-
-      const availableEmpties = shuffle(getEmptyCells()).slice(0, Math.max(24, Math.floor(size * 1.4)));
-      const target = getBestMarketMove(source, availableEmpties);
-      if (!target) {
-        continue;
-      }
-
-      agents[target.row][target.col] = agents[source.row][source.col];
-      agents[source.row][source.col] = null;
-      moves += 1;
-    }
-  }
-
-  if (moves > 0) {
-    steps += 1;
-  }
-
-  render();
-
-  if (moves === 0 && timer) {
-    toggleAutoRun();
-  }
-}
-
-function formatCellInfo(row, col) {
-  const agent = agents[row][col];
-  const price = prices[row][col].toFixed(0);
-  const amenity = amenities[row][col].toFixed(2);
-
-  if (!agent) {
-    hoverInfo.innerHTML = `<strong>空位</strong><span>房价 ${price} | 区位吸引力 ${amenity}</span>`;
-    return;
-  }
-
-  const similarity = Math.round(getSimilarityRatio(row, col) * 100);
-  hoverInfo.innerHTML = `
-    <strong>${agent.group === GROUP_A ? "A 群体" : "B 群体"} | 收入 ${agent.income.toFixed(0)}</strong>
-    <span>房价 ${price} | 同类邻居 ${similarity}% | 区位吸引力 ${amenity}</span>
-  `;
-}
-
-function render() {
+function collectMetrics(lastBlockedMoves = 0) {
   const unsatisfiedCount = getUnsatisfiedAgents().length;
   const empties = getEmptyCells();
   const occupiedCount = size * size - empties.length;
@@ -387,6 +361,115 @@ function render() {
 
   const segregation = occupiedCount === 0 ? 0 : Math.round((similaritySum / occupiedCount) * 100);
   const meanPrice = Math.round(priceSum / (size * size));
+
+  return {
+    unsatisfiedCount,
+    empties,
+    occupiedCount,
+    satisfaction,
+    segregation,
+    meanPrice,
+    incomeMin,
+    incomeMax,
+    blockedMoves: lastBlockedMoves,
+  };
+}
+
+function updateHistoryChart() {
+  const chartWidth = 720;
+  const chartHeight = 240;
+  const padding = 18;
+  const maxX = Math.max(history.length - 1, 1);
+
+  function buildPath(values, maxValue) {
+    if (values.length === 0) {
+      return "";
+    }
+
+    return values.map((value, index) => {
+      const x = padding + ((chartWidth - padding * 2) * index) / maxX;
+      const y = chartHeight - padding - ((chartHeight - padding * 2) * value) / Math.max(maxValue, 1);
+      return `${index === 0 ? "M" : "L"} ${x.toFixed(2)} ${y.toFixed(2)}`;
+    }).join(" ");
+  }
+
+  const satisfactionValues = history.map((item) => item.satisfaction);
+  const segregationValues = history.map((item) => item.segregation);
+  const blockedValues = history.map((item) => item.blockedMoves);
+  const blockedMax = blockedValues.length === 0 ? 1 : Math.max(...blockedValues, 1);
+
+  satisfactionPath.setAttribute("d", buildPath(satisfactionValues, 100));
+  segregationPath.setAttribute("d", buildPath(segregationValues, 100));
+  blockedPath.setAttribute("d", buildPath(blockedValues, blockedMax));
+}
+
+function stepSimulation() {
+  const unsatisfied = shuffle(getUnsatisfiedAgents());
+  const empties = shuffle(getEmptyCells());
+  let moves = 0;
+  let blockedMoves = 0;
+
+  if (mode === "classic") {
+    const moveLimit = Math.min(moveQuota, unsatisfied.length, empties.length);
+    for (let i = 0; i < moveLimit; i += 1) {
+      const source = unsatisfied[i];
+      const target = empties[i];
+      agents[target.row][target.col] = agents[source.row][source.col];
+      agents[source.row][source.col] = null;
+      moves += 1;
+    }
+  } else {
+    for (const source of unsatisfied) {
+      if (moves >= moveQuota) {
+        break;
+      }
+
+      const availableEmpties = shuffle(getEmptyCells()).slice(0, Math.max(24, Math.floor(size * 1.4)));
+      const result = getBestMarketMove(source, availableEmpties);
+      blockedMoves += result.blocked;
+      if (!result.target) {
+        continue;
+      }
+
+      agents[result.target.row][result.target.col] = agents[source.row][source.col];
+      agents[source.row][source.col] = null;
+      moves += 1;
+    }
+  }
+
+  if (moves > 0) {
+    steps += 1;
+  }
+
+  render(blockedMoves);
+
+  if (moves === 0 && timer) {
+    toggleAutoRun();
+  }
+}
+
+function formatCellInfo(row, col) {
+  const agent = agents[row][col];
+  const price = prices[row][col].toFixed(0);
+  const amenity = amenities[row][col].toFixed(2);
+  const barrierFlag = barriers[row][col] ? "高机会区壁垒开启" : "无额外壁垒";
+
+  if (!agent) {
+    hoverInfo.innerHTML = `<strong>空位</strong><span>房价 ${price} | 区位吸引力 ${amenity} | ${barrierFlag}</span>`;
+    return;
+  }
+
+  const similarity = Math.round(getSimilarityRatio(row, col) * 100);
+  const effectivePrice = getEffectivePrice(agent, row, col).toFixed(0);
+  hoverInfo.innerHTML = `
+    <strong>${agent.group === GROUP_A ? "A 群体" : "B 群体"} | 收入 ${agent.income.toFixed(0)}</strong>
+    <span>房价 ${price} | 有效成本 ${effectivePrice} | 同类邻居 ${similarity}% | 区位吸引力 ${amenity}</span>
+  `;
+}
+
+function render(lastBlockedMoves = 0) {
+  const metrics = collectMetrics(lastBlockedMoves);
+  const { unsatisfiedCount, empties, occupiedCount, satisfaction, segregation, meanPrice, incomeMin, incomeMax } = metrics;
 
   board.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
   board.innerHTML = "";
@@ -413,6 +496,10 @@ function render() {
         cell.classList.add(agent.group === GROUP_A ? "group-a" : "group-b");
       }
 
+      if (barriers[row][col]) {
+        cell.classList.add("blocked");
+      }
+
       cell.addEventListener("mouseenter", () => formatCellInfo(row, col));
       fragment.appendChild(cell);
     }
@@ -426,16 +513,37 @@ function render() {
   emptyCount.textContent = String(empties.length);
   stepCount.textContent = String(steps);
 
+  const latest = history[history.length - 1];
+  if (!latest || latest.step !== steps || latest.mode !== mode) {
+    history.push({
+      step: steps,
+      mode,
+      satisfaction,
+      segregation,
+      blockedMoves: lastBlockedMoves,
+    });
+    updateHistoryChart();
+  } else {
+    latest.satisfaction = satisfaction;
+    latest.segregation = segregation;
+    latest.blockedMoves = lastBlockedMoves;
+    updateHistoryChart();
+  }
+
   if (unsatisfiedCount === 0) {
     statusText.textContent = "系统已稳定，当前没有想搬迁的住户。";
   } else if (mode === "classic") {
     statusText.textContent = `经典模式下有 ${unsatisfiedCount} 个住户低于相似阈值。`;
   } else {
-    statusText.textContent = `市场约束模式下有 ${unsatisfiedCount} 个住户在寻找更可负担或更高效用的位置。`;
+    statusText.textContent = `市场约束模式下有 ${unsatisfiedCount} 个住户在寻找更可负担或更高效用的位置，本轮受制度壁垒影响的候选空位数为 ${lastBlockedMoves}。`;
   }
 }
 
 function resetSimulation() {
+  if (timer) {
+    toggleAutoRun();
+  }
+
   size = Number(gridSizeInput.value);
   emptyRatio = Number(emptyRatioInput.value);
   threshold = Number(thresholdInput.value);
@@ -444,11 +552,13 @@ function resetSimulation() {
   incomeGap = Number(incomeGapInput.value);
   budgetRatio = Number(budgetRatioInput.value);
   amenityWeight = Number(amenityWeightInput.value);
+  barrierStrength = Number(barrierStrengthInput.value);
   mode = modeInput.value;
 
   updateLabels();
   createLandscape();
   createInitialGrid();
+  history = [];
   render();
 }
 
@@ -467,6 +577,7 @@ function toggleAutoRun() {
 modeInput.addEventListener("change", () => {
   mode = modeInput.value;
   updateLabels();
+  history = [];
   render();
 });
 
@@ -507,6 +618,11 @@ budgetRatioInput.addEventListener("input", () => {
 
 amenityWeightInput.addEventListener("input", () => {
   amenityWeight = Number(amenityWeightInput.value);
+  updateLabels();
+});
+
+barrierStrengthInput.addEventListener("input", () => {
+  barrierStrength = Number(barrierStrengthInput.value);
   updateLabels();
 });
 
