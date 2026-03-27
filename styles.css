@@ -42,6 +42,13 @@ body {
   margin-bottom: 24px;
 }
 
+.hero-title-row {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
 .eyebrow {
   margin: 0 0 10px;
   color: var(--accent-dark);
@@ -195,6 +202,12 @@ button.primary {
   background: var(--accent);
   color: #fff8f2;
   border-color: transparent;
+}
+
+.lang-toggle {
+  min-width: 84px;
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.92);
 }
 
 .legend {
@@ -476,5 +489,10 @@ button.primary {
 
   .chart-header {
     flex-direction: column;
+  }
+
+  .hero-title-row {
+    flex-direction: column;
+    align-items: start;
   }
 }
