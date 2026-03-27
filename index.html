@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>谢林模型扩展版：房价、收入与区位</title>
+  <title>Schelling Segregation Model Plus</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -11,35 +11,36 @@
     <section class="hero">
       <div class="hero-copy">
         <p class="eyebrow">Schelling Plus Housing Market</p>
-        <h1>谢林模型扩展版</h1>
+        <h1>Schelling Segregation Model Plus</h1>
         <p class="intro">
-          经典谢林模型只看邻里相似偏好。这个版本加入了房价、收入和区位吸引力，用来演示学界常见补充：
-          现实中的居住迁移并不只是“想不想和谁做邻居”，还受预算约束、住房市场和可选择房源影响。
+          The classic Schelling model focuses on neighborhood similarity preferences. This version adds prices, income,
+          amenities, and barriers to show how housing markets and institutions shape segregation.
+          <span class="subcopy">经典谢林模型主要强调邻里相似偏好；这个版本进一步加入房价、收入、区位与制度壁垒。</span>
         </p>
       </div>
       <div class="stats-card">
         <div>
-          <span class="stats-label">满意比例</span>
+          <span class="stats-label">Satisfaction Rate / 满意比例</span>
           <strong id="satisfactionRate">0%</strong>
         </div>
         <div>
-          <span class="stats-label">隔离指数</span>
+          <span class="stats-label">Segregation Index / 隔离指数</span>
           <strong id="segregationRate">0%</strong>
         </div>
         <div>
-          <span class="stats-label">平均房价</span>
+          <span class="stats-label">Average Price / 平均房价</span>
           <strong id="avgPrice">0</strong>
         </div>
         <div>
-          <span class="stats-label">可负担空位</span>
+          <span class="stats-label">Affordable Vacancies / 可负担空位</span>
           <strong id="affordableVacancies">0</strong>
         </div>
         <div>
-          <span class="stats-label">空位数量</span>
+          <span class="stats-label">Vacancies / 空位数量</span>
           <strong id="emptyCount">0</strong>
         </div>
         <div>
-          <span class="stats-label">迭代次数</span>
+          <span class="stats-label">Steps / 迭代次数</span>
           <strong id="stepCount">0</strong>
         </div>
       </div>
@@ -47,96 +48,96 @@
 
     <section class="layout">
       <aside class="panel">
-        <h2>参数控制</h2>
+        <h2>Controls / 参数控制</h2>
 
         <label class="control">
-          <span>模拟模式</span>
+          <span>Mode / 模拟模式</span>
           <select id="mode">
-            <option value="classic">经典阈值模型</option>
-            <option value="market" selected>市场约束模型</option>
+            <option value="classic">Classic Threshold Model / 经典阈值模型</option>
+            <option value="market" selected>Market-Constrained Model / 市场约束模型</option>
           </select>
         </label>
 
         <label class="control">
-          <span>网格大小</span>
+          <span>Grid Size / 网格大小</span>
           <input id="gridSize" type="range" min="14" max="56" step="2" value="28">
           <output id="gridSizeValue">28 x 28</output>
         </label>
 
         <label class="control">
-          <span>空位比例</span>
+          <span>Vacancy Ratio / 空位比例</span>
           <input id="emptyRatio" type="range" min="0.05" max="0.35" step="0.01" value="0.16">
           <output id="emptyRatioValue">16%</output>
         </label>
 
         <label class="control">
-          <span>相似邻居阈值</span>
+          <span>Similarity Threshold / 相似邻居阈值</span>
           <input id="threshold" type="range" min="0.1" max="0.9" step="0.05" value="0.35">
           <output id="thresholdValue">35%</output>
         </label>
 
         <label class="control">
-          <span>每轮最大搬迁数</span>
+          <span>Max Moves per Step / 每轮最大搬迁数</span>
           <input id="moveQuota" type="range" min="1" max="150" step="1" value="32">
           <output id="moveQuotaValue">32</output>
         </label>
 
         <label class="control">
-          <span>房价梯度强度</span>
+          <span>Price Gradient Strength / 房价梯度强度</span>
           <input id="priceStrength" type="range" min="0" max="1" step="0.05" value="0.6">
           <output id="priceStrengthValue">0.60</output>
         </label>
 
         <label class="control">
-          <span>群体收入差</span>
+          <span>Income Gap / 群体收入差</span>
           <input id="incomeGap" type="range" min="0" max="0.8" step="0.05" value="0.3">
           <output id="incomeGapValue">0.30</output>
         </label>
 
         <label class="control">
-          <span>预算宽松度</span>
+          <span>Budget Flexibility / 预算宽松度</span>
           <input id="budgetRatio" type="range" min="0.8" max="1.8" step="0.05" value="1.15">
           <output id="budgetRatioValue">1.15</output>
         </label>
 
         <label class="control">
-          <span>区位吸引力权重</span>
+          <span>Amenity Weight / 区位吸引力权重</span>
           <input id="amenityWeight" type="range" min="0" max="1" step="0.05" value="0.35">
           <output id="amenityWeightValue">0.35</output>
         </label>
 
         <label class="control">
-          <span>制度壁垒强度</span>
+          <span>Barrier Strength / 制度壁垒强度</span>
           <input id="barrierStrength" type="range" min="0" max="1" step="0.05" value="0.25">
           <output id="barrierStrengthValue">0.25</output>
         </label>
 
         <div class="button-row">
-          <button id="resetButton" class="primary">重新初始化</button>
-          <button id="stepButton">单步演化</button>
-          <button id="toggleButton">开始自动演化</button>
+          <button id="resetButton" class="primary">Reset / 重新初始化</button>
+          <button id="stepButton">Step / 单步演化</button>
+          <button id="toggleButton">Auto Run / 自动演化</button>
         </div>
 
         <div class="legend">
           <div class="legend-item">
             <span class="swatch group-a"></span>
-            <span>A 群体</span>
+            <span>Group A / A 群体</span>
           </div>
           <div class="legend-item">
             <span class="swatch group-b"></span>
-            <span>B 群体</span>
+            <span>Group B / B 群体</span>
           </div>
           <div class="legend-item">
             <span class="swatch empty"></span>
-            <span>空位</span>
+            <span>Vacancy / 空位</span>
           </div>
           <div class="legend-item">
             <span class="swatch expensive"></span>
-            <span>边框越深表示房价越高</span>
+            <span>Darker border means higher prices / 边框越深表示房价越高</span>
           </div>
           <div class="legend-item">
             <span class="swatch barrier"></span>
-            <span>右上角标记表示高机会区准入壁垒</span>
+            <span>Corner mark means barrier in high-opportunity area / 右上角标记表示高机会区准入壁垒</span>
           </div>
         </div>
 
@@ -148,12 +149,12 @@
       <section class="board-panel">
         <div class="board-toolbar">
           <div>
-            <h2>网格状态</h2>
+            <h2>Grid State / 网格状态</h2>
             <p id="statusText">等待初始化</p>
           </div>
           <div class="hover-card" id="hoverInfo">
-            <strong>悬停格子查看详情</strong>
-            <span>显示房价、收入和邻里同类比例</span>
+            <strong>Hover for details / 悬停查看详情</strong>
+            <span>Price, income, and similarity ratio / 房价、收入与同类邻居比例</span>
           </div>
         </div>
         <div id="board" class="board" aria-label="谢林模型扩展网格"></div>
@@ -163,13 +164,13 @@
     <section class="chart-panel">
       <div class="chart-header">
         <div>
-          <h2>演化轨迹</h2>
-          <p class="note">显示每一轮的满意比例、隔离指数，以及制度壁垒导致的受阻搬迁数。</p>
+          <h2>Simulation History / 演化轨迹</h2>
+          <p class="note">Tracks satisfaction, segregation, and blocked moves over time. 显示每一轮的满意比例、隔离指数与受阻搬迁数。</p>
         </div>
         <div class="chart-legend">
-          <span><i class="line-swatch satisfaction-line"></i>满意比例</span>
-          <span><i class="line-swatch segregation-line"></i>隔离指数</span>
-          <span><i class="line-swatch blocked-line"></i>受阻搬迁</span>
+          <span><i class="line-swatch satisfaction-line"></i>Satisfaction / 满意比例</span>
+          <span><i class="line-swatch segregation-line"></i>Segregation / 隔离指数</span>
+          <span><i class="line-swatch blocked-line"></i>Blocked Moves / 受阻搬迁</span>
         </div>
       </div>
       <svg id="historyChart" class="history-chart" viewBox="0 0 720 240" role="img" aria-label="模拟过程统计曲线">
@@ -181,27 +182,28 @@
 
     <section class="research-grid">
       <article class="insight-card">
-        <h2>学界补充</h2>
+        <h2>Academic Extensions / 学界补充</h2>
         <ul>
-          <li>很多扩展模型会同时引入住房质量、收入分层和邻里经济地位，而不是只看族群偏好。</li>
-          <li>建成环境和住房密度分布本身，也会改变最终的隔离图样。</li>
-          <li>现实中的迁移不是“看遍所有空房后自由移动”，而是受可负担性、搜索范围和选择集限制。</li>
+          <li>Many extensions add housing quality, income sorting, and neighborhood status instead of relying only on ethnic preference.</li>
+          <li>Built environment and housing distribution can shape the final segregation pattern.</li>
+          <li>Real households do not search all vacancies freely; affordability and restricted choice sets matter.</li>
         </ul>
       </article>
       <article class="insight-card">
-        <h2>主要批评</h2>
+        <h2>Main Critiques / 主要批评</h2>
         <ul>
-          <li>经典模型把偏好函数写得过于刚性，忽略了个体异质性。</li>
-          <li>它通常弱化了歧视、制度规则、信贷与交易摩擦这些现实机制。</li>
-          <li>因此，这个网页不是“解释全部现实”的模型，而是把若干重要机制拼接进一个可视化教学版本。</li>
+          <li>The classic model often uses overly rigid preference functions and underplays heterogeneity.</li>
+          <li>It usually downplays discrimination, institutional rules, credit access, and transaction frictions.</li>
+          <li>This demo is not a full explanation of reality; it is a teaching-oriented synthesis of several mechanisms.</li>
         </ul>
       </article>
       <article class="insight-card wide">
-        <h2>本页的简化设定</h2>
+        <h2>Simplifications in This Demo / 本页的简化设定</h2>
         <p>
-          市场约束模型里，每个住户都有群体标签和收入。空位有房价与区位吸引力。住户只有在可负担的空位中寻找更高效用的位置，
-          效用由“相似邻居比例 + 区位吸引力 - 房价压力”共同决定。制度壁垒变量会让部分高机会区域对弱势群体出现额外准入成本，
-          用于近似呈现现实中的歧视、筛选与融资摩擦。这里的房价和壁垒都属于教学化简化，不是严格的房地产均衡模型。
+          In market-constrained mode, each household has a group label and income, while vacancies have prices and amenity values.
+          Agents search among affordable vacancies for higher utility. Utility depends on similarity, amenity, and price pressure.
+          Institutional barriers add extra entry costs for some groups in high-opportunity areas.
+          <span class="subcopy">这里的房价、效用和壁垒都属于教学化简化，不是严格的房地产均衡模型。</span>
         </p>
       </article>
     </section>

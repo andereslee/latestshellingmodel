@@ -76,6 +76,13 @@ h2 {
   margin-bottom: 0;
 }
 
+.subcopy {
+  display: block;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.94rem;
+}
+
 .stats-card,
 .panel,
 .board-panel,

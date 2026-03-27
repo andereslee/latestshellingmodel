@@ -91,8 +91,8 @@ function updateLabels() {
   barrierStrengthValue.value = barrierStrength.toFixed(2);
 
   modeDescription.textContent = mode === "classic"
-    ? "经典模式只按相似邻居阈值决定是否搬迁，不考虑房价和预算。"
-    : "市场约束模式下，住户只会在可负担空位里寻找更高效用的位置；制度壁垒会提高部分高机会区域对弱势群体的进入成本。";
+    ? "Classic mode only uses neighborhood similarity thresholds. 经典模式只按相似邻居阈值决定是否搬迁。"
+    : "Market-constrained mode adds prices, budgets, amenities, and barriers. 市场约束模式会同时考虑房价、预算、区位与制度壁垒。";
 }
 
 function createLandscape() {
@@ -452,18 +452,20 @@ function formatCellInfo(row, col) {
   const agent = agents[row][col];
   const price = prices[row][col].toFixed(0);
   const amenity = amenities[row][col].toFixed(2);
-  const barrierFlag = barriers[row][col] ? "高机会区壁垒开启" : "无额外壁垒";
+  const barrierFlag = barriers[row][col]
+    ? "Barrier active / 高机会区壁垒开启"
+    : "No extra barrier / 无额外壁垒";
 
   if (!agent) {
-    hoverInfo.innerHTML = `<strong>空位</strong><span>房价 ${price} | 区位吸引力 ${amenity} | ${barrierFlag}</span>`;
+    hoverInfo.innerHTML = `<strong>Vacancy / 空位</strong><span>Price ${price} | Amenity ${amenity} | ${barrierFlag}</span>`;
     return;
   }
 
   const similarity = Math.round(getSimilarityRatio(row, col) * 100);
   const effectivePrice = getEffectivePrice(agent, row, col).toFixed(0);
   hoverInfo.innerHTML = `
-    <strong>${agent.group === GROUP_A ? "A 群体" : "B 群体"} | 收入 ${agent.income.toFixed(0)}</strong>
-    <span>房价 ${price} | 有效成本 ${effectivePrice} | 同类邻居 ${similarity}% | 区位吸引力 ${amenity}</span>
+    <strong>${agent.group === GROUP_A ? "Group A / A 群体" : "Group B / B 群体"} | Income ${agent.income.toFixed(0)}</strong>
+    <span>Price ${price} | Effective cost ${effectivePrice} | Similar neighbors ${similarity}% | Amenity ${amenity}</span>
   `;
 }
 
@@ -531,11 +533,11 @@ function render(lastBlockedMoves = 0) {
   }
 
   if (unsatisfiedCount === 0) {
-    statusText.textContent = "系统已稳定，当前没有想搬迁的住户。";
+    statusText.textContent = "System stabilized; no agents currently want to move. 系统已稳定，当前没有想搬迁的住户。";
   } else if (mode === "classic") {
-    statusText.textContent = `经典模式下有 ${unsatisfiedCount} 个住户低于相似阈值。`;
+    statusText.textContent = `${unsatisfiedCount} agents are below the similarity threshold in classic mode. 经典模式下有 ${unsatisfiedCount} 个住户低于相似阈值。`;
   } else {
-    statusText.textContent = `市场约束模式下有 ${unsatisfiedCount} 个住户在寻找更可负担或更高效用的位置，本轮受制度壁垒影响的候选空位数为 ${lastBlockedMoves}。`;
+    statusText.textContent = `${unsatisfiedCount} agents are searching for more affordable or higher-utility locations; ${lastBlockedMoves} candidate moves were blocked this step. 市场约束模式下有 ${unsatisfiedCount} 个住户在寻找更可负担或更高效用的位置，本轮受制度壁垒影响的候选空位数为 ${lastBlockedMoves}。`;
   }
 }
 
@@ -566,12 +568,12 @@ function toggleAutoRun() {
   if (timer) {
     window.clearInterval(timer);
     timer = null;
-    toggleButton.textContent = "开始自动演化";
+    toggleButton.textContent = "Auto Run / 自动演化";
     return;
   }
 
   timer = window.setInterval(stepSimulation, 180);
-  toggleButton.textContent = "暂停自动演化";
+  toggleButton.textContent = "Pause / 暂停自动演化";
 }
 
 modeInput.addEventListener("change", () => {
