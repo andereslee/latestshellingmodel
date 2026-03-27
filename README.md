@@ -28,6 +28,9 @@ If GitHub Pages is configured to use `GitHub Actions`, every push to `main` will
 - `assets/preview.svg`: repository preview image
 - `.github/workflows/deploy-pages.yml`: GitHub Pages deployment workflow
 - `.gitattributes`: line-ending normalization
+- `LICENSE`: project license
+- `CONTRIBUTING.md`: contribution guidelines
+- `CHANGELOG.md`: version and release notes
 
 ## Run Locally
 
